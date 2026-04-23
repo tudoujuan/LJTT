@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>逻辑推图 - 益智闯关游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            background: #fff;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            display: block;
+            cursor: pointer;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        .title {
+            font-size: 48px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .subtitle {
+            font-size: 18px;
+            color: #555;
+            margin-bottom: 40px;
+        }
+
+        .btn {
+            padding: 15px 50px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn-small {
+            padding: 10px 30px;
+            font-size: 16px;
+        }
+
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            margin: 20px;
+        }
+
+        .level-btn {
+            width: 60px;
+            height: 60px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .level-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 15px rgba(102, 126, 234, 0.5);
+        }
+
+        .level-btn.locked {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .level-btn.locked:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .level-btn.completed {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .difficulty-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #fff;
+            margin: 5px;
+        }
+
+        .easy { background: #4facfe; }
+        .medium { background: #f093fb; }
+        .hard { background: #f5576c; }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: #fff;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            animation: modalIn 0.3s ease;
+        }
+
+        @keyframes modalIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .modal h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 32px;
+        }
+
+        .modal p {
+            color: #555;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .stars {
+            font-size: 40px;
+            margin: 20px 0;
+        }
+
+        .star {
+            color: #ddd;
+            margin: 0 5px;
+            transition: color 0.3s ease;
+        }
+
+        .star.active {
+            color: #ffd700;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        
+        <div id="menuScreen" class="screen active">
+            <h1 class="title">🧩 逻辑推图</h1>
+            <p class="subtitle">移动方块，解开谜题，挑战你的逻辑思维！</p>
+            <button class="btn" onclick="showScreen('levelSelect')">开始游戏</button>
+            <button class="btn btn-secondary" onclick="showScreen('howToPlay')">游戏说明</button>
+        </div>
+
+        <div id="levelSelect" class="screen">
+            <h2 class="title" style="font-size: 36px;">选择关卡</h2>
+            <div>
+                <span class="difficulty-badge easy">简单</span>
+                <span class="difficulty-badge medium">中等</span>
+                <span class="difficulty-badge hard">困难</span>
+            </div>
+            <div id="levelGrid" class="level-grid"></div>
+            <button class="btn btn-secondary btn-small" onclick="showScreen('menuScreen')">返回</button>
+        </div>
+
+        <div id="howToPlay" class="screen">
+            <h2 class="title" style="font-size: 36px;">游戏说明</h2>
+            <div style="text-align: left; max-width: 500px; padding: 20px;">
+                <p style="margin: 15px 0; color: #555; font-size: 16px;">🎯 <strong>目标：</strong>将方块按指定逻辑排列，完成目标图案。</p>
+                <p style="margin: 15px 0; color: #555; font-size: 16px;">🖱️ <strong>操作：</strong>点击选择方块，再点击相邻空格或另一方块进行交换。</p>
+                <p style="margin: 15px 0; color: #555; font-size: 16px;">📊 <strong>步数：</strong>尽量用最少的步数完成关卡，获得更多星星！</p>
+                <p style="margin: 15px 0; color: #555; font-size: 16px;">💡 <strong>提示：</strong>遇到困难时可以使用提示功能，但会消耗额外步数。</p>
+                <p style="margin: 15px 0; color: #555; font-size: 16px;">🎨 <strong>逻辑类型：</strong></p>
+                <ul style="margin-left: 30px; color: #555; font-size: 16px;">
+                    <li>颜色排序 - 按颜色分组排列</li>
+                    <li>数字顺序 - 按数字从小到大排列</li>
+                    <li>形状匹配 - 按形状归类排列</li>
+                </ul>
+            </div>
+            <button class="btn btn-secondary btn-small" onclick="showScreen('menuScreen')">返回</button>
+        </div>
+
+        <div id="winOverlay" class="overlay">
+            <div class="modal">
+                <h2>🎉 恭喜过关！</h2>
+                <p>关卡 <span id="winLevel">1</span></p>
+                <p>使用步数：<span id="winMoves">0</span></p>
+                <p>最佳步数：<span id="winBest">0</span></p>
+                <div class="stars">
+                    <span class="star" id="star1">★</span>
+                    <span class="star" id="star2">★</span>
+                    <span class="star" id="star3">★</span>
+                </div>
+                <button class="btn" onclick="nextLevel()">下一关</button>
+                <button class="btn btn-secondary btn-small" onclick="restartLevel()">重玩</button>
+                <button class="btn btn-secondary btn-small" onclick="showScreen('levelSelect')">关卡选择</button>
+            </div>
+        </div>
+
+        <div id="hintOverlay" class="overlay">
+            <div class="modal">
+                <h2>💡 提示</h2>
+                <p id="hintText">移动提示内容</p>
+                <button class="btn" onclick="closeHint()">知道了</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const GameState = {
+            MENU: 'menu',
+            LEVEL_SELECT: 'levelSelect',
+            PLAYING: 'playing',
+            WIN: 'win'
+        };
+
+        let gameState = GameState.MENU;
+        let currentLevel = 0;
+        let moves = 0;
+        let selectedTile = null;
+        let unlockedLevels = 1;
+        let bestMoves = {};
+
+        const colors = {
+            primary: '#667eea',
+            secondary: '#764ba2',
+            accent: '#4facfe',
+            accent2: '#00f2fe',
+            pink: '#f093fb',
+            red: '#f5576c',
+            yellow: '#ffd700',
+            green: '#10b981',
+            orange: '#f97316',
+            purple: '#8b5cf6',
+            cyan: '#06b6d4',
+            background: '#f5f7fa',
+            grid: '#e0e5ec',
+            text: '#333',
+            textLight: '#666'
+        };
+
+        const tileColors = [
+            colors.red, colors.orange, colors.yellow, colors.green,
+            colors.cyan, colors.accent, colors.purple, colors.pink
+        ];
+
+        const shapes = ['circle', 'square', 'triangle', 'diamond', 'star'];
+
+        const levels = [
+            {
+                difficulty: 'easy',
+                size: 3,
+                type: 'color',
+                title: '颜色排序入门',
+                description: '将同颜色方块放在同一行',
+                initial: [
+                    [{ color: 0 }, { color: 1 }, { color: 0 }],
+                    [{ color: 1 }, { color: 0 }, { color: 1 }],
+                    [{ color: 0 }, { color: 1 }, null]
+                ],
+                target: [
+                    [{ color: 0 }, { color: 0 }, { color: 0 }],
+                    [{ color: 1 }, { color: 1 }, { color: 1 }],
+                    [null, null, null]
+                ],
+                parMoves: 8,
+                hint: '尝试将红色方块都移到第一行，橙色移到第二行'
+            },
+            {
+                difficulty: 'easy',
+                size: 3,
+                type: 'number',
+                title: '数字排列',
+                description: '按数字顺序从左到右排列',
+                initial: [
+                    [{ number: 3 }, { number: 1 }, { number: 2 }],
+                    [{ number: 6 }, { number: 4 }, { number: 5 }],
+                    [{ number: 8 }, null, { number: 7 }]
+                ],
+                target: [
+                    [{ number: 1 }, { number: 2 }, { number: 3 }],
+                    [{ number: 4 }, { number: 5 }, { number: 6 }],
+                    [{ number: 7 }, { number: 8 }, null]
+                ],
+                parMoves: 10,
+                hint: '数字应该按1-2-3, 4-5-6, 7-8的顺序排列'
+            },
+            {
+                difficulty: 'easy',
+                size: 3,
+                type: 'shape',
+                title: '形状归类',
+                description: '将相同形状放在同一列',
+                initial: [
+                    [{ shape: 'circle' }, { shape: 'square' }, { shape: 'circle' }],
+                    [{ shape: 'square' }, { shape: 'circle' }, { shape: 'square' }],
+                    [null, null, null]
+                ],
+                target: [
+                    [{ shape: 'circle' }, { shape: 'square' }, null],
+                    [{ shape: 'circle' }, { shape: 'square' }, null],
+                    [{ shape: 'circle' }, { shape: 'square' }, null]
+                ],
+                parMoves: 6,
+                hint: '圆形放在第一列，方形放在第二列'
+            },
+            {
+                difficulty: 'medium',
+                size: 4,
+                type: 'color',
+                title: '颜色矩阵',
+                description: '按颜色区域排列',
+                initial: [
+                    [{ color: 0 }, { color: 1 }, { color: 2 }, { color: 0 }],
+                    [{ color: 2 }, { color: 0 }, { color: 1 }, { color: 2 }],
+                    [{ color: 1 }, { color: 2 }, { color: 0 }, { color: 1 }],
+                    [null, null, null, null]
+                ],
+                target: [
+                    [{ color: 0 }, { color: 0 }, { color: 0 }, null],
+                    [{ color: 1 }, { color: 1 }, { color: 1 }, null],
+                    [{ color: 2 }, { color: 2 }, { color: 2 }, null],
+                    [null, null, null, null]
+                ],
+                parMoves: 15,
+                hint: '每种颜色需要3个，分别放在前三行'
+            },
+            {
+                difficulty: 'medium',
+                size: 4,
+                type: 'number',
+                title: '数字迷宫',
+                description: '完成完整的数字序列',
+                initial: [
+                    [{ number: 4 }, { number: 2 }, { number: 7 }, { number: 1 }],
+                    [{ number: 5 }, null, { number: 3 }, { number: 8 }],
+                    [{ number: 12 }, { number: 6 }, { number: 9 }, { number: 10 }],
+                    [{ number: 13 }, { number: 14 }, { number: 11 }, { number: 15 }]
+                ],
+                target: [
+                    [{ number: 1 }, { number: 2 }, { number: 3 }, { number: 4 }],
+                    [{ number: 5 }, { number: 6 }, { number: 7 }, { number: 8 }],
+                    [{ number: 9 }, { number: 10 }, { number: 11 }, { number: 12 }],
+                    [{ number: 13 }, { number: 14 }, { number: 15 }, null]
+                ],
+                parMoves: 25,
+                hint: '先找到1的位置，然后按顺序移动'
+            },
+            {
+                difficulty: 'medium',
+                size: 4,
+                type: 'colorNumber',
+                title: '混合排序',
+                description: '颜色和数字双重排序',
+                initial: [
+                    [{ color: 0, number: 2 }, { color: 1, number: 1 }, { color: 0, number: 1 }, { color: 1, number: 2 }],
+                    [null, null, null, null],
+                    [null, null, null, null],
+                    [null, null, null, null]
+                ],
+                target: [
+                    [{ color: 0, number: 1 }, { color: 0, number: 2 }, null, null],
+                    [{ color: 1, number: 1 }, { color: 1, number: 2 }, null, null],
+                    [null, null, null, null],
+                    [null, null, null, null]
+                ],
+                parMoves: 8,
+                hint: '先按颜色分组，再按数字排序'
+            },
+            {
+                difficulty: 'hard',
+                size: 5,
+                type: 'number',
+                title: '数字大师',
+                description: '5x5的数字拼图挑战',
+                initial: [
+                    [{ number: 3 }, { number: 8 }, { number: 2 }, { number: 5 }, { number: 1 }],
+                    [{ number: 7 }, { number: 4 }, { number: 6 }, { number: 10 }, { number: 9 }],
+                    [{ number: 12 }, { number: 15 }, { number: 11 }, { number: 14 }, { number: 13 }],
+                    [{ number: 17 }, { number: 20 }, { number: 18 }, { number: 16 }, { number: 19 }],
+                    [{ number: 22 }, { number: 23 }, { number: 21 }, { number: 24 }, null]
+                ],
+                target: [
+                    [{ number: 1 }, { number: 2 }, { number: 3 }, { number: 4 }, { number: 5 }],
+                    [{ number: 6 }, { number: 7 }, { number: 8 }, { number: 9 }, { number: 10 }],
+                    [{ number: 11 }, { number: 12 }, { number: 13 }, { number: 14 }, { number: 15 }],
+                    [{ number: 16 }, { number: 17 }, { number: 18 }, { number: 19 }, { number: 20 }],
+                    [{ number: 21 }, { number: 22 }, { number: 23 }, { number: 24 }, null]
+                ],
+                parMoves: 50,
+                hint: '从左上角开始，逐行完成'
+            },
+            {
+                difficulty: 'hard',
+                size: 5,
+                type: 'color',
+                title: '彩虹矩阵',
+                description: '四种颜色的复杂排序',
+                initial: [
+                    [{ color: 0 }, { color: 2 }, { color: 1 }, { color: 3 }, { color: 0 }],
+                    [{ color: 3 }, { color: 1 }, { color: 2 }, { color: 0 }, { color: 1 }],
+                    [{ color: 2 }, { color: 0 }, { color: 3 }, { color: 2 }, { color: 3 }],
+                    [{ color: 1 }, { color: 3 }, { color: 0 }, { color: 1 }, { color: 2 }],
+                    [null, null, null, null, null]
+                ],
+                target: [
+                    [{ color: 0 }, { color: 0 }, { color: 0 }, { color: 0 }, null],
+                    [{ color: 1 }, { color: 1 }, { color: 1 }, { color: 1 }, null],
+                    [{ color: 2 }, { color: 2 }, { color: 2 }, { color: 2 }, null],
+                    [{ color: 3 }, { color: 3 }, { color: 3 }, { color: 3 }, null],
+                    [null, null, null, null, null]
+                ],
+                parMoves: 40,
+                hint: '每种颜色需要4个，分四行排列'
+            },
+            {
+                difficulty: 'hard',
+                size: 5,
+                type: 'shape',
+                title: '形状大师',
+                description: '五种形状的终极挑战',
+                initial: [
+                    [{ shape: 'circle' }, { shape: 'square' }, { shape: 'triangle' }, { shape: 'diamond' }, { shape: 'star' }],
+                    [{ shape: 'square' }, { shape: 'triangle' }, { shape: 'diamond' }, { shape: 'star' }, { shape: 'circle' }],
+                    [{ shape: 'triangle' }, { shape: 'diamond' }, { shape: 'star' }, { shape: 'circle' }, { shape: 'square' }],
+                    [null, null, null, null, null],
+                    [null, null, null, null, null]
+                ],
+                target: [
+                    [{ shape: 'circle' }, { shape: 'circle' }, { shape: 'circle' }, null, null],
+                    [{ shape: 'square' }, { shape: 'square' }, { shape: 'square' }, null, null],
+                    [{ shape: 'triangle' }, { shape: 'triangle' }, { shape: 'triangle' }, null, null],
+                    [{ shape: 'diamond' }, { shape: 'diamond' }, { shape: 'diamond' }, null, null],
+                    [{ shape: 'star' }, { shape: 'star' }, { shape: 'star' }, null, null]
+                ],
+                parMoves: 35,
+                hint: '每种形状需要3个，分别放在不同的行'
+            },
+            {
+                difficulty: 'hard',
+                size: 5,
+                type: 'colorNumber',
+                title: '终极挑战',
+                description: '颜色、数字、位置三重挑战',
+                initial: [
+                    [{ color: 0, number: 2 }, { color: 1, number: 1 }, { color: 0, number: 1 }, { color: 1, number: 3 }, { color: 0, number: 3 }],
+                    [{ color: 1, number: 2 }, { color: 0, number: 4 }, { color: 1, number: 4 }, null, null],
+                    [null, null, null, null, null],
+                    [null, null, null, null, null],
+                    [null, null, null, null, null]
+                ],
+                target: [
+                    [{ color: 0, number: 1 }, { color: 0, number: 2 }, { color: 0, number: 3 }, { color: 0, number: 4 }, null],
+                    [{ color: 1, number: 1 }, { color: 1, number: 2 }, { color: 1, number: 3 }, { color: 1, number: 4 }, null],
+                    [null, null, null, null, null],
+                    [null, null, null, null, null],
+                    [null, null, null, null, null]
+                ],
+                parMoves: 30,
+                hint: '颜色0在第一行，颜色1在第二行，每行按数字1-4排序'
+            }
+        ];
+
+        let grid = [];
+        let targetGrid = [];
+
+        function initLevelGrid() {
+            const levelGrid = document.getElementById('levelGrid');
+            levelGrid.innerHTML = '';
+            
+            for (let i = 0; i < levels.length; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'level-btn';
+                btn.textContent = i + 1;
+                
+                if (i >= unlockedLevels) {
+                    btn.classList.add('locked');
+                    btn.textContent = '🔒';
+                } else if (bestMoves[i]) {
+                    btn.classList.add('completed');
+                }
+                
+                btn.onclick = () => {
+                    if (i < unlockedLevels) {
+                        startLevel(i);
+                    }
+                };
+                
+                levelGrid.appendChild(btn);
+            }
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            
+            if (screenId === 'levelSelect') {
+                initLevelGrid();
+                gameState = GameState.LEVEL_SELECT;
+            } else if (screenId === 'menuScreen') {
+                gameState = GameState.MENU;
+            }
+        }
+
+        function startLevel(levelIndex) {
+            currentLevel = levelIndex;
+            moves = 0;
+            selectedTile = null;
+            
+            const level = levels[levelIndex];
+            grid = JSON.parse(JSON.stringify(level.initial));
+            targetGrid = JSON.parse(JSON.stringify(level.target));
+            
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            gameState = GameState.PLAYING;
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            if (gameState === GameState.PLAYING) {
+                drawGame();
+            }
+        }
+
+        function drawGame() {
+            const level = levels[currentLevel];
+            const size = level.size;
+            
+            ctx.fillStyle = colors.background;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            drawHeader(level);
+            drawGrid(size, level);
+            drawTargetPreview(level);
+            drawButtons();
+        }
+
+        function drawHeader(level) {
+            ctx.fillStyle = colors.primary;
+            ctx.fillRect(0, 0, canvas.width, 80);
+            
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 24px Microsoft YaHei';
+            ctx.textAlign = 'left';
+            ctx.fillText(`关卡 ${currentLevel + 1}: ${level.title}`, 30, 50);
+            
+            ctx.font = '16px Microsoft YaHei';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.fillText(level.description, 30, 72);
+            
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 18px Microsoft YaHei';
+            ctx.textAlign = 'right';
+            ctx.fillText(`步数: ${moves}`, canvas.width - 30, 50);
+            
+            if (bestMoves[currentLevel]) {
+                ctx.font = '14px Microsoft YaHei';
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+                ctx.fillText(`最佳: ${bestMoves[currentLevel]}`, canvas.width - 30, 72);
+            }
+        }
+
+        function drawGrid(size, level) {
+            const padding = 100;
+            const gridWidth = canvas.width - padding * 2;
+            const gridHeight = canvas.height - 250;
+            const cellSize = Math.min(gridWidth / size, gridHeight / size);
+            
+            const startX = (canvas.width - cellSize * size) / 2;
+            const startY = 120;
+            
+            for (let row = 0; row < size; row++) {
+                for (let col = 0; col < size; col++) {
+                    const x = startX + col * cellSize;
+                    const y = startY + row * cellSize;
+                    const tile = grid[row][col];
+                    
+                    ctx.fillStyle = colors.grid;
+                    ctx.strokeStyle = '#ccc';
+                    ctx.lineWidth = 2;
+                    roundRect(ctx, x + 5, y + 5, cellSize - 10, cellSize - 10, 10);
+                    ctx.fill();
+                    ctx.stroke();
+                    
+                    if (tile) {
+                        const isSelected = selectedTile && selectedTile.row === row && selectedTile.col === col;
+                        drawTile(ctx, x + 5, y + 5, cellSize - 10, tile, isSelected, level.type);
+                    }
+                }
+            }
+        }
+
+        function drawTile(ctx, x, y, size, tile, isSelected, type) {
+            const padding = 5;
+            const innerSize = size - padding * 2;
+            
+            if (isSelected) {
+                ctx.shadowColor = colors.primary;
+                ctx.shadowBlur = 15;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 0;
+            }
+            
+            let bgColor = colors.accent;
+            if (tile.color !== undefined) {
+                bgColor = tileColors[tile.color % tileColors.length];
+            }
+            
+            ctx.fillStyle = bgColor;
+            roundRect(ctx, x + padding, y + padding, innerSize, innerSize, 8);
+            ctx.fill();
+            
+            ctx.shadowColor = 'transparent';
+            ctx.shadowBlur = 0;
+            
+            if (tile.number !== undefined) {
+                ctx.fillStyle = '#fff';
+                ctx.font = `bold ${Math.floor(innerSize * 0.5)}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(tile.number, x + size / 2, y + size / 2);
+            } else if (tile.shape) {
+                drawShape(ctx, x + size / 2, y + size / 2, innerSize * 0.35, tile.shape, '#fff');
+            } else if (tile.color !== undefined && type === 'color') {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.lineWidth = 3;
+                roundRect(ctx, x + padding + 8, y + padding + 8, innerSize - 16, innerSize - 16, 4);
+                ctx.stroke();
+            }
+        }
+
+        function drawShape(ctx, x, y, size, shape, color) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            
+            switch (shape) {
+                case 'circle':
+                    ctx.arc(x, y, size, 0, Math.PI * 2);
+                    break;
+                case 'square':
+                    ctx.rect(x - size * 0.8, y - size * 0.8, size * 1.6, size * 1.6);
+                    break;
+                case 'triangle':
+                    ctx.moveTo(x, y - size);
+                    ctx.lineTo(x + size * 0.866, y + size * 0.5);
+                    ctx.lineTo(x - size * 0.866, y + size * 0.5);
+                    ctx.closePath();
+                    break;
+                case 'diamond':
+                    ctx.moveTo(x, y - size);
+                    ctx.lineTo(x + size * 0.7, y);
+                    ctx.lineTo(x, y + size);
+                    ctx.lineTo(x - size * 0.7, y);
+                    ctx.closePath();
+                    break;
+                case 'star':
+                    for (let i = 0; i < 5; i++) {
+                        const angle = (i * 72 - 90) * Math.PI / 180;
+                        const outerX = x + Math.cos(angle) * size;
+                        const outerY = y + Math.sin(angle) * size;
+                        
+                        if (i === 0) {
+                            ctx.moveTo(outerX, outerY);
+                        } else {
+                            ctx.lineTo(outerX, outerY);
+                        }
+                        
+                        const innerAngle = ((i * 72 + 36) - 90) * Math.PI / 180;
+                        ctx.lineTo(
+                            x + Math.cos(innerAngle) * size * 0.4,
+                            y + Math.sin(innerAngle) * size * 0.4
+                        );
+                    }
+                    ctx.closePath();
+                    break;
+            }
+            
+            ctx.fill();
+        }
+
+        function drawTargetPreview(level) {
+            const previewX = 30;
+            const previewY = canvas.height - 120;
+            const previewSize = 80;
+            
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            roundRect(ctx, previewX - 10, previewY - 10, previewSize + 20, previewSize + 20, 10);
+            ctx.fill();
+            
+            ctx.fillStyle = colors.text;
+            ctx.font = 'bold 14px Microsoft YaHei';
+            ctx.textAlign = 'center';
+            ctx.fillText('目标', previewX + previewSize / 2, previewY - 15);
+            
+            drawMiniGrid(ctx, previewX, previewY, previewSize, targetGrid, level.size);
+        }
+
+        function drawMiniGrid(ctx, x, y, size, gridData, gridSize) {
+            const cellSize = size / gridSize;
+            
+            for (let row = 0; row < gridSize; row++) {
+                for (let col = 0; col < gridSize; col++) {
+                    const tile = gridData[row][col];
+                    const cellX = x + col * cellSize;
+                    const cellY = y + row * cellSize;
+                    
+                    ctx.fillStyle = '#fff';
+                    ctx.strokeStyle = '#ddd';
+                    ctx.lineWidth = 1;
+                    ctx.fillRect(cellX, cellY, cellSize - 1, cellSize - 1);
+                    ctx.strokeRect(cellX, cellY, cellSize - 1, cellSize - 1);
+                    
+                    if (tile) {
+                        const padding = 2;
+                        
+                        if (tile.color !== undefined) {
+                            ctx.fillStyle = tileColors[tile.color % tileColors.length];
+                            ctx.fillRect(cellX + padding, cellY + padding, cellSize - padding * 2 - 1, cellSize - padding * 2 - 1);
+                        }
+                        
+                        if (tile.number !== undefined) {
+                            ctx.fillStyle = '#fff';
+                            ctx.font = `bold ${Math.floor(cellSize * 0.4)}px Arial`;
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText(tile.number, cellX + cellSize / 2, cellY + cellSize / 2);
+                        }
+                    }
+                }
+            }
+        }
+
+        function drawButtons() {
+            const btnY = canvas.height - 100;
+            const btnHeight = 50;
+            const btnSpacing = 20;
+            
+            const buttons = [
+                { text: '提示', x: canvas.width - 220, width: 90, color: colors.accent, action: 'hint' },
+                { text: '重置', x: canvas.width - 120, width: 90, color: colors.red, action: 'reset' },
+                { text: '菜单', x: 30, width: 90, color: colors.secondary, action: 'menu' }
+            ];
+            
+            buttons.forEach(btn => {
+                ctx.fillStyle = btn.color;
+                roundRect(ctx, btn.x, btnY, btn.width, btnHeight, 10);
+                ctx.fill();
+                
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 16px Microsoft YaHei';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(btn.text, btn.x + btn.width / 2, btnY + btnHeight / 2);
+            });
+        }
+
+        function roundRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        canvas.addEventListener('click', handleClick);
+
+        function handleClick(e) {
+            if (gameState !== GameState.PLAYING) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            const btnY = canvas.height - 100;
+            const btnHeight = 50;
+            
+            if (y >= btnY && y <= btnY + btnHeight) {
+                if (x >= canvas.width - 220 && x <= canvas.width - 130) {
+                    showHint();
+                    return;
+                }
+                if (x >= canvas.width - 120 && x <= canvas.width - 30) {
+                    restartLevel();
+                    return;
+                }
+                if (x >= 30 && x <= 120) {
+                    showScreen('levelSelect');
+                    return;
+                }
+            }
+            
+            const level = levels[currentLevel];
+            const size = level.size;
+            const padding = 100;
+            const gridWidth = canvas.width - padding * 2;
+            const gridHeight = canvas.height - 250;
+            const cellSize = Math.min(gridWidth / size, gridHeight / size);
+            
+            const startX = (canvas.width - cellSize * size) / 2;
+            const startY = 120;
+            
+            if (x >= startX && x <= startX + cellSize * size &&
+                y >= startY && y <= startY + cellSize * size) {
+                
+                const col = Math.floor((x - startX) / cellSize);
+                const row = Math.floor((y - startY) / cellSize);
+                
+                handleGridClick(row, col);
+            }
+        }
+
+        function handleGridClick(row, col) {
+            const clickedTile = grid[row][col];
+            
+            if (selectedTile) {
+                if (selectedTile.row === row && selectedTile.col === col) {
+                    selectedTile = null;
+                } else if (isAdjacent(selectedTile.row, selectedTile.col, row, col)) {
+                    swapTiles(selectedTile.row, selectedTile.col, row, col);
+                    selectedTile = null;
+                    moves++;
+                    checkWin();
+                } else if (clickedTile) {
+                    selectedTile = { row, col };
+                }
+            } else if (clickedTile) {
+                selectedTile = { row, col };
+            }
+        }
+
+        function isAdjacent(r1, c1, r2, c2) {
+            const dr = Math.abs(r1 - r2);
+            const dc = Math.abs(c1 - c2);
+            return (dr === 1 && dc === 0) || (dr === 0 && dc === 1);
+        }
+
+        function swapTiles(r1, c1, r2, c2) {
+            const temp = grid[r1][c1];
+            grid[r1][c1] = grid[r2][c2];
+            grid[r2][c2] = temp;
+        }
+
+        function checkWin() {
+            const level = levels[currentLevel];
+            let isWin = true;
+            
+            for (let row = 0; row < level.size; row++) {
+                for (let col = 0; col < level.size; col++) {
+                    const current = grid[row][col];
+                    const target = targetGrid[row][col];
+                    
+                    if (!tilesMatch(current, target, level.type)) {
+                        isWin = false;
+                        break;
+                    }
+                }
+                if (!isWin) break;
+            }
+            
+            if (isWin) {
+                handleWin();
+            }
+        }
+
+        function tilesMatch(current, target, type) {
+            if (current === null && target === null) return true;
+            if (current === null || target === null) return false;
+            
+            switch (type) {
+                case 'color':
+                    return current.color === target.color;
+                case 'number':
+                    return current.number === target.number;
+                case 'shape':
+                    return current.shape === target.shape;
+                case 'colorNumber':
+                    return current.color === target.color && current.number === target.number;
+                default:
+                    return JSON.stringify(current) === JSON.stringify(target);
+            }
+        }
+
+        function handleWin() {
+            gameState = GameState.WIN;
+            
+            if (!bestMoves[currentLevel] || moves < bestMoves[currentLevel]) {
+                bestMoves[currentLevel] = moves;
+            }
+            
+            if (currentLevel + 1 < levels.length && currentLevel + 2 > unlockedLevels) {
+                unlockedLevels = currentLevel + 2;
+            }
+            
+            const level = levels[currentLevel];
+            let stars = 1;
+            if (moves <= level.parMoves) stars = 3;
+            else if (moves <= level.parMoves * 1.5) stars = 2;
+            
+            document.getElementById('winLevel').textContent = currentLevel + 1;
+            document.getElementById('winMoves').textContent = moves;
+            document.getElementById('winBest').textContent = bestMoves[currentLevel];
+            
+            document.querySelectorAll('.star').forEach((star, i) => {
+                star.classList.toggle('active', i < stars);
+            });
+            
+            document.getElementById('winOverlay').classList.add('active');
+        }
+
+        function showHint() {
+            const level = levels[currentLevel];
+            document.getElementById('hintText').textContent = level.hint;
+            document.getElementById('hintOverlay').classList.add('active');
+            moves += 3;
+        }
+
+        function closeHint() {
+            document.getElementById('hintOverlay').classList.remove('active');
+        }
+
+        function restartLevel() {
+            document.getElementById('winOverlay').classList.remove('active');
+            startLevel(currentLevel);
+        }
+
+        function nextLevel() {
+            document.getElementById('winOverlay').classList.remove('active');
+            if (currentLevel + 1 < levels.length) {
+                startLevel(currentLevel + 1);
+            } else {
+                showScreen('levelSelect');
+            }
+        }
+
+        function gameLoop() {
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        gameLoop();
+    </script>
+</body>
+</html>
