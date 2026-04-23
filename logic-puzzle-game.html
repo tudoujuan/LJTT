@@ -336,7 +336,7 @@
                 initial: [
                     [{ color: 0 }, { color: 1 }, { color: 0 }],
                     [{ color: 1 }, { color: 0 }, { color: 1 }],
-                    [{ color: 0 }, { color: 1 }, null]
+                    [null, null, null]
                 ],
                 target: [
                     [{ color: 0 }, { color: 0 }, { color: 0 }],
@@ -391,9 +391,9 @@
                 title: '颜色矩阵',
                 description: '按颜色区域排列',
                 initial: [
-                    [{ color: 0 }, { color: 1 }, { color: 2 }, { color: 0 }],
-                    [{ color: 2 }, { color: 0 }, { color: 1 }, { color: 2 }],
-                    [{ color: 1 }, { color: 2 }, { color: 0 }, { color: 1 }],
+                    [{ color: 0 }, { color: 1 }, { color: 2 }, null],
+                    [{ color: 2 }, { color: 0 }, { color: 1 }, null],
+                    [{ color: 1 }, { color: 2 }, { color: 0 }, null],
                     [null, null, null, null]
                 ],
                 target: [
@@ -477,10 +477,10 @@
                 title: '彩虹矩阵',
                 description: '四种颜色的复杂排序',
                 initial: [
-                    [{ color: 0 }, { color: 2 }, { color: 1 }, { color: 3 }, { color: 0 }],
-                    [{ color: 3 }, { color: 1 }, { color: 2 }, { color: 0 }, { color: 1 }],
-                    [{ color: 2 }, { color: 0 }, { color: 3 }, { color: 2 }, { color: 3 }],
-                    [{ color: 1 }, { color: 3 }, { color: 0 }, { color: 1 }, { color: 2 }],
+                    [{ color: 0 }, { color: 2 }, { color: 1 }, { color: 3 }, null],
+                    [{ color: 3 }, { color: 1 }, { color: 2 }, { color: 0 }, null],
+                    [{ color: 2 }, { color: 0 }, { color: 3 }, { color: 2 }, null],
+                    [{ color: 1 }, { color: 3 }, { color: 0 }, { color: 1 }, null],
                     [null, null, null, null, null]
                 ],
                 target: [
@@ -621,23 +621,23 @@
             ctx.fillRect(0, 0, canvas.width, 80);
             
             ctx.fillStyle = '#fff';
-            ctx.font = 'bold 24px Microsoft YaHei';
+            ctx.font = 'bold 22px Microsoft YaHei';
             ctx.textAlign = 'left';
-            ctx.fillText(`关卡 ${currentLevel + 1}: ${level.title}`, 30, 50);
+            ctx.fillText(`关卡 ${currentLevel + 1}`, 30, 45);
             
-            ctx.font = '16px Microsoft YaHei';
+            ctx.font = '14px Microsoft YaHei';
             ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-            ctx.fillText(level.description, 30, 72);
+            ctx.fillText(level.title + ' - ' + level.description, 30, 68);
             
             ctx.fillStyle = '#fff';
-            ctx.font = 'bold 18px Microsoft YaHei';
+            ctx.font = 'bold 16px Microsoft YaHei';
             ctx.textAlign = 'right';
-            ctx.fillText(`步数: ${moves}`, canvas.width - 30, 50);
+            ctx.fillText(`步数: ${moves}`, canvas.width - 290, 45);
             
             if (bestMoves[currentLevel]) {
                 ctx.font = '14px Microsoft YaHei';
                 ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-                ctx.fillText(`最佳: ${bestMoves[currentLevel]}`, canvas.width - 30, 72);
+                ctx.fillText(`最佳: ${bestMoves[currentLevel]}`, canvas.width - 290, 68);
             }
         }
 
@@ -812,14 +812,15 @@
         }
 
         function drawButtons() {
-            const btnY = canvas.height - 100;
+            const btnY = 15;
             const btnHeight = 50;
-            const btnSpacing = 20;
+            const btnWidth = 80;
+            const btnSpacing = 15;
             
             const buttons = [
-                { text: '提示', x: canvas.width - 220, width: 90, color: colors.accent, action: 'hint' },
-                { text: '重置', x: canvas.width - 120, width: 90, color: colors.red, action: 'reset' },
-                { text: '菜单', x: 30, width: 90, color: colors.secondary, action: 'menu' }
+                { text: '菜单', x: canvas.width - 30 - btnWidth, width: btnWidth, color: colors.secondary, action: 'menu' },
+                { text: '提示', x: canvas.width - 45 - btnWidth * 2, width: btnWidth, color: colors.accent, action: 'hint' },
+                { text: '重置', x: canvas.width - 60 - btnWidth * 3, width: btnWidth, color: colors.red, action: 'reset' }
             ];
             
             buttons.forEach(btn => {
@@ -828,7 +829,7 @@
                 ctx.fill();
                 
                 ctx.fillStyle = '#fff';
-                ctx.font = 'bold 16px Microsoft YaHei';
+                ctx.font = 'bold 14px Microsoft YaHei';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(btn.text, btn.x + btn.width / 2, btnY + btnHeight / 2);
@@ -858,20 +859,21 @@
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
             
-            const btnY = canvas.height - 100;
+            const btnY = 15;
             const btnHeight = 50;
+            const btnWidth = 80;
             
             if (y >= btnY && y <= btnY + btnHeight) {
-                if (x >= canvas.width - 220 && x <= canvas.width - 130) {
+                if (x >= canvas.width - 30 - btnWidth && x <= canvas.width - 30) {
+                    showScreen('levelSelect');
+                    return;
+                }
+                if (x >= canvas.width - 45 - btnWidth * 2 && x <= canvas.width - 45 - btnWidth) {
                     showHint();
                     return;
                 }
-                if (x >= canvas.width - 120 && x <= canvas.width - 30) {
+                if (x >= canvas.width - 60 - btnWidth * 3 && x <= canvas.width - 60 - btnWidth * 2) {
                     restartLevel();
-                    return;
-                }
-                if (x >= 30 && x <= 120) {
-                    showScreen('levelSelect');
                     return;
                 }
             }
